@@ -344,6 +344,55 @@ footer > p {
   .navbar {
     padding: 0 5%;
   }
+  /* Mobile Cart Icon Fix */
+@media (max-width: 768px) {
+
+  .navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .nav-actions {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+  }
+
+  .cart-button {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #754b35;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .cart-button span {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #a65e45;
+    color: white;
+    border-radius: 50%;
+    width: 17px;
+    height: 17px;
+    font-size: 10px;
+  }
+
+}
 
   .mobile-menu {
     display: block;
