@@ -356,6 +356,7 @@ function App() {
         Freshly baked happiness | Free delivery on orders above ₹999
       </div>
 
+    
       {/* Navbar */}
       <header className="navbar">
 
@@ -364,44 +365,48 @@ function App() {
           <span>Sweet Cravings</span>
         </a>
 
-        <button
-          className="mobile-menu"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
 
-          <a href="/">Home</a>
+          <a href="/" onClick={() => setMenuOpen(false)}>Home</a>
 
-          <a href="#about">About</a>
+          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
 
-          <a href="#categories">Categories</a>
+          <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
 
-          <a href="#products">Our Menu</a>
+          <a href="#products" onClick={() => setMenuOpen(false)}>Our Menu</a>
 
-          <a href="#contact">Contact</a>
+          <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
 
           <a href="/my-orders">My Orders</a>
 
           {isCustomerLoggedIn ? (
-  <a href="/account">Account Details</a>
-) : (
-  <a href="/login">Login / Sign Up</a>
-)}
+            <a href="/account">Account Details</a>
+          ) : (
+            <a href="/login">Login / Sign Up</a>
+          )}
 
         </nav>
 
         <div className="nav-actions">
 
-          <Search />
+          <Search size={24} />
 
+          {/* Mobile Menu Button */}
+          <button
+            className="mobile-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle navigation menu"
+          >
+            {menuOpen ? <X size={26} /> : <Menu size={26} />}
+          </button>
+
+          {/* Cart Button */}
           <button
             className="cart-button"
             onClick={() => {
               window.location.href = "/cart";
             }}
+            aria-label="Open cart"
           >
 
             <ShoppingBag size={22} />
@@ -418,6 +423,7 @@ function App() {
         </div>
 
       </header>
+
 
       <main>
 
