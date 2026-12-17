@@ -1206,3 +1206,14 @@ footer > p {
 }
 
 
+/* Add spacing between logo and hamburger on mobile */
+@media (max-width: 768px) {
+  .mobile-menu {
+    margin-left: 12px;
+    flex-shrink: 0;
+  }
+
+  .navbar .logo {
+    gap: 8px;
+  }
+}
