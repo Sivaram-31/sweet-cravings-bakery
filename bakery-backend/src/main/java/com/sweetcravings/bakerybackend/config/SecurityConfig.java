@@ -1,8 +1,7 @@
 
 package com.sweetcravings.bakerybackend.config;
 
-import com.sweetcravings.bakerybackend.repository.UserRepository;
-import com.sweetcravings.bakerybackend.security.JwtAuthenticationFilter;
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +21,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
+import com.sweetcravings.bakerybackend.repository.UserRepository;
+import com.sweetcravings.bakerybackend.security.JwtAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -82,16 +82,13 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
-                // Registration and login
                 .requestMatchers("/api/auth/**").permitAll()
 
-                // Public product viewing
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/products/**"
                 ).permitAll()
 
-                // Admin product management
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/products/**"
@@ -107,34 +104,29 @@ public class SecurityConfig {
                     "/api/products/**"
                 ).hasRole("ADMIN")
 
-             // Cart APIs require authentication
-.requestMatchers("/api/cart/**").authenticated()
-                // Create orders
+                .requestMatchers("/api/cart/**").authenticated()
+
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/orders"
                 ).authenticated()
 
-                // View orders
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/orders",
                     "/api/orders/**"
                 ).authenticated()
 
-                // Admin updates order status
                 .requestMatchers(
                     HttpMethod.PUT,
                     "/api/orders/**"
                 ).hasRole("ADMIN")
 
-                // Admin deletes orders
                 .requestMatchers(
                     HttpMethod.DELETE,
                     "/api/orders/**"
                 ).hasRole("ADMIN")
 
-                // All remaining endpoints require authentication
                 .anyRequest().authenticated()
             )
 
@@ -151,9 +143,10 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
-        );
+        configuration.setAllowedOrigins(List.of(
+            "http://localhost:5173",
+            "https://sweet-cravings-bakery-mu.vercel.app"
+        ));
 
         configuration.setAllowedMethods(
             List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
