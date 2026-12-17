@@ -19,6 +19,13 @@ import Checkout from "./pages/Checkout";
 import MyOrders from "./pages/MyOrders";
 import Admin from "./admin/Admin";
 import Login from "./pages/Login";
+import About from "./pages/About";
+import MenuPage from "./pages/Menu";
+import BirthdayCakes from "./pages/BirthdayCakes";
+import WeddingCakes from "./pages/WeddingCakes";
+import CustomCakes from "./pages/CustomCakes";
+import TrackOrder from "./pages/TrackOrder";
+import Contact from "./pages/Contact";
 
 import API from "./services/api";
 
@@ -44,8 +51,20 @@ const getCartStorageKey = () => {
   return "bakeryCart_guest";
 };
 
-function App() {
+// Product image fallback
+const getProductImage = (image) => {
+  if (!image) {
+    return "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600";
+  }
 
+  if (image.startsWith("http")) {
+    return image;
+  }
+
+  return `https://images.unsplash.com/${image}?w=600`;
+};
+
+function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const customer = getCurrentCustomer();
@@ -62,9 +81,13 @@ function App() {
 
     const cartKey = getCartStorageKey();
 
-    return JSON.parse(
-      localStorage.getItem(cartKey) || "[]"
-    );
+    try {
+      return JSON.parse(
+        localStorage.getItem(cartKey) || "[]"
+      );
+    } catch {
+      return [];
+    }
   });
 
   const [cartReady, setCartReady] = useState(
@@ -73,7 +96,6 @@ function App() {
 
   // Load customer's cart from MySQL
   useEffect(() => {
-
     if (!isCustomerLoggedIn) {
       setCartReady(true);
       return;
@@ -81,56 +103,43 @@ function App() {
 
     const fetchCart = async () => {
       try {
-
         const response = await API.get("/cart");
 
-        // Convert database cart response into frontend cart format
         const databaseCart = response.data.map((item) => ({
           ...item,
           id: item.productId
         }));
 
         setCart(databaseCart);
-
       } catch (error) {
-
         console.error("Error loading cart:", error);
 
         alert(
           error.response?.data?.message ||
           "Unable to load your cart. Please try again."
         );
-
       } finally {
-
         setCartReady(true);
-
       }
     };
 
     fetchCart();
-
   }, [isCustomerLoggedIn]);
 
   // Save guest cart in localStorage
   useEffect(() => {
-
     if (!isCustomerLoggedIn) {
-
       const cartKey = getCartStorageKey();
 
       localStorage.setItem(
         cartKey,
         JSON.stringify(cart)
       );
-
     }
-
   }, [cart, isCustomerLoggedIn]);
 
   // Update cart and synchronize changes with MySQL
   const updateCart = (updater) => {
-
     const nextCart =
       typeof updater === "function"
         ? updater(cart)
@@ -138,18 +147,14 @@ function App() {
 
     setCart(nextCart);
 
-    // Guest cart uses localStorage
     if (!isCustomerLoggedIn) {
       return;
     }
 
     const syncCartWithDatabase = async () => {
-
       try {
-
         const previousCart = cart;
 
-        // Find removed products
         const removedItems = previousCart.filter(
           (oldItem) =>
             !nextCart.some(
@@ -157,149 +162,141 @@ function App() {
             )
         );
 
-        // Remove deleted products from MySQL
         for (const item of removedItems) {
           await API.delete(`/cart/items/${item.id}`);
         }
 
-        // Add new products or update quantities
         for (const item of nextCart) {
-
           const previousItem = previousCart.find(
             (oldItem) => oldItem.id === item.id
           );
 
           if (!previousItem) {
-
             await API.post("/cart/items", {
               productId: item.id,
               quantity: item.quantity
             });
-
           } else if (
             previousItem.quantity !== item.quantity
           ) {
-
             await API.put(`/cart/items/${item.id}`, {
               quantity: item.quantity
             });
-
           }
         }
-
       } catch (error) {
-
         console.error("Cart synchronization error:", error);
 
         alert(
           error.response?.data?.message ||
           "Unable to update your cart in the database."
         );
-
       }
     };
 
     syncCartWithDatabase();
-
   };
 
   // Add product to cart
   const addToCart = (product) => {
-
     if (!cartReady) {
       return;
     }
 
     updateCart((previousCart) => {
-
       const existing = previousCart.find(
         (item) => item.id === product.id
       );
 
       if (existing) {
-
         return previousCart.map((item) =>
           item.id === product.id
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
-
       }
 
       return [
         ...previousCart,
         { ...product, quantity: 1 }
       ];
-
     });
 
     alert(`${product.name} added to cart!`);
-
   };
 
   // Products from MySQL database
   const [products, setProducts] = useState([]);
-
   const [loadingProducts, setLoadingProducts] = useState(true);
-
   const [productError, setProductError] = useState("");
 
   // Fetch products from Spring Boot API
   useEffect(() => {
-
     const fetchProducts = async () => {
-
       try {
-
         const response = await API.get("/products");
 
         setProducts(response.data);
-
         setProductError("");
-
       } catch (error) {
-
-        console.error(
-          "Error fetching products:",
-          error
-        );
+        console.error("Error fetching products:", error);
 
         setProductError(
           "Unable to load products. Please try again."
         );
-
       } finally {
-
         setLoadingProducts(false);
-
       }
     };
 
     fetchProducts();
-
   }, []);
 
   // Page navigation
   const path = window.location.pathname;
 
-  if (path === "/cart") {
+  if (path === "/about") {
+    return <About />;
+  }
 
+  if (path === "/menu") {
+    return <MenuPage addToCart={addToCart} />;
+  }
+
+  if (path === "/birthday-cakes") {
+    return <BirthdayCakes addToCart={addToCart} />;
+  }
+
+  if (path === "/wedding-cakes") {
+    return <WeddingCakes addToCart={addToCart} />;
+  }
+
+  if (path === "/custom-cakes") {
+    return <CustomCakes />;
+  }
+
+  if (path === "/track-order") {
+    return <TrackOrder />;
+  }
+
+  if (path === "/contact") {
+    return <Contact />;
+  }
+
+  if (path === "/cart") {
     if (!cartReady) {
       return <p>Loading your cart...</p>;
     }
 
     return <Cart cart={cart} setCart={updateCart} />;
-
   }
 
   if (path === "/checkout") {
-
     if (!cartReady) {
       return <p>Loading your cart...</p>;
     }
 
     return <Checkout cart={cart} setCart={updateCart} />;
-
   }
 
   if (path === "/my-orders") {
@@ -313,42 +310,49 @@ function App() {
   if (path === "/login") {
     return <Login />;
   }
+
   if (path === "/account") {
-  if (!isCustomerLoggedIn) {
-    return <Login />;
+    if (!isCustomerLoggedIn) {
+      return <Login />;
+    }
+
+    return (
+      <div
+        style={{
+          maxWidth: "500px",
+          margin: "60px auto",
+          padding: "30px",
+          textAlign: "center"
+        }}
+      >
+        <h1>My Account</h1>
+
+        <p><strong>Name:</strong> {customer.name}</p>
+        <p><strong>Email:</strong> {customer.email}</p>
+        <p><strong>Phone:</strong> {customer.phone}</p>
+
+        <button
+          onClick={() => {
+            localStorage.removeItem("bakeryToken");
+            localStorage.removeItem("bakeryCurrentCustomer");
+            window.location.href = "/";
+          }}
+          style={{
+            padding: "12px 25px",
+            background: "#754b35",
+            color: "white",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer"
+          }}
+        >
+          Logout
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div style={{ maxWidth: "500px", margin: "60px auto", padding: "30px", textAlign: "center" }}>
-      <h1>My Account</h1>
-
-      <p><strong>Name:</strong> {customer.name}</p>
-      <p><strong>Email:</strong> {customer.email}</p>
-      <p><strong>Phone:</strong> {customer.phone}</p>
-
-      <button
-        onClick={() => {
-          localStorage.removeItem("bakeryToken");
-          localStorage.removeItem("bakeryCurrentCustomer");
-          window.location.href = "/";
-        }}
-        style={{
-          padding: "12px 25px",
-          background: "#754b35",
-          color: "white",
-          border: "none",
-          borderRadius: "6px",
-          cursor: "pointer"
-        }}
-      >
-        Logout
-      </button>
-    </div>
-  );
-}
-
-  return (
-
     <div className="website">
 
       {/* Announcement */}
@@ -356,7 +360,6 @@ function App() {
         Freshly baked happiness | Free delivery on orders above ₹999
       </div>
 
-    
       {/* Navbar */}
       <header className="navbar">
 
@@ -367,29 +370,66 @@ function App() {
 
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
 
-          <a href="/" onClick={() => setMenuOpen(false)}>Home</a>
+          <a href="/" onClick={() => setMenuOpen(false)}>
+            Home
+          </a>
 
-          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+          <a href="/about" onClick={() => setMenuOpen(false)}>
+            About Us
+          </a>
 
-          <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
+          <a href="/menu" onClick={() => setMenuOpen(false)}>
+            Our Menu
+          </a>
 
-          <a href="#products" onClick={() => setMenuOpen(false)}>Our Menu</a>
+          <a href="/birthday-cakes" onClick={() => setMenuOpen(false)}>
+            Birthday Cakes
+          </a>
 
-          <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          <a href="/wedding-cakes" onClick={() => setMenuOpen(false)}>
+            Wedding Cakes
+          </a>
 
-          <a href="/my-orders">My Orders</a>
+          <a href="/custom-cakes" onClick={() => setMenuOpen(false)}>
+            Custom Cakes
+          </a>
+
+          <a href="/track-order" onClick={() => setMenuOpen(false)}>
+            Track Order
+          </a>
+
+          <a href="/contact" onClick={() => setMenuOpen(false)}>
+            Contact
+          </a>
+
+          <a href="/my-orders" onClick={() => setMenuOpen(false)}>
+            My Orders
+          </a>
 
           {isCustomerLoggedIn ? (
-            <a href="/account">Account Details</a>
+            <a href="/account" onClick={() => setMenuOpen(false)}>
+              Account Details
+            </a>
           ) : (
-            <a href="/login">Login / Sign Up</a>
+            <a href="/login" onClick={() => setMenuOpen(false)}>
+              Login / Sign Up
+            </a>
           )}
 
         </nav>
 
         <div className="nav-actions">
 
-          <Search size={24} />
+          {/* Search */}
+          <button
+            className="search-button"
+            onClick={() => {
+              window.location.href = "/menu";
+            }}
+            aria-label="Search products"
+          >
+            <Search size={24} />
+          </button>
 
           {/* Mobile Menu Button */}
           <button
@@ -408,7 +448,6 @@ function App() {
             }}
             aria-label="Open cart"
           >
-
             <ShoppingBag size={22} />
 
             <span>
@@ -417,13 +456,11 @@ function App() {
                 0
               )}
             </span>
-
           </button>
 
         </div>
 
       </header>
-
 
       <main>
 
@@ -447,7 +484,7 @@ function App() {
               freshly baked treats made specially for your moments.
             </p>
 
-            <a href="#products" className="primary-btn">
+            <a href="/menu" className="primary-btn">
               Explore Our Menu
               <ArrowRight size={18} />
             </a>
@@ -489,10 +526,7 @@ function App() {
         </section>
 
         {/* Categories */}
-        <section
-          className="categories"
-          id="categories"
-        >
+        <section className="categories" id="categories">
 
           <div className="section-heading">
 
@@ -505,23 +539,39 @@ function App() {
           <div className="category-grid">
 
             {[
-              "Birthday Cakes",
-              "Wedding Cakes",
-              "Pastries",
-              "Desserts"
-            ].map((item, index) => (
+              {
+                name: "Birthday Cakes",
+                icon: "🎂",
+                link: "/birthday-cakes"
+              },
+              {
+                name: "Wedding Cakes",
+                icon: "🍰",
+                link: "/wedding-cakes"
+              },
+              {
+                name: "Pastries",
+                icon: "🧁",
+                link: "/menu"
+              },
+              {
+                name: "Desserts",
+                icon: "🍪",
+                link: "/menu"
+              }
+            ].map((item) => (
 
               <a
-                href="#products"
+                href={item.link}
                 className="category-card"
-                key={item}
+                key={item.name}
               >
 
                 <div className="category-icon">
-                  {["🎂", "🍰", "🧁", "🍪"][index]}
+                  {item.icon}
                 </div>
 
-                <h3>{item}</h3>
+                <h3>{item.name}</h3>
 
                 <span>Explore Collection →</span>
 
@@ -534,10 +584,7 @@ function App() {
         </section>
 
         {/* Products from MySQL */}
-        <section
-          className="products"
-          id="products"
-        >
+        <section className="products" id="products">
 
           <div className="section-heading">
 
@@ -577,12 +624,13 @@ function App() {
                 <div className="product-image">
 
                   <img
-                    src={
-                      product.image?.startsWith("http")
-                        ? product.image
-                        : `https://images.unsplash.com/${product.image}?w=600`
-                    }
+                    src={getProductImage(product.image)}
                     alt={product.name}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src =
+                        "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600";
+                    }}
                   />
 
                   {product.tag && (
@@ -619,13 +667,17 @@ function App() {
 
           </div>
 
+          <div style={{ textAlign: "center", marginTop: "30px" }}>
+            <a href="/menu" className="primary-btn">
+              View Full Menu
+              <ArrowRight size={18} />
+            </a>
+          </div>
+
         </section>
 
         {/* About Section */}
-        <section
-          className="about-section"
-          id="about"
-        >
+        <section className="about-section" id="about">
 
           <span>OUR LITTLE STORY</span>
 
@@ -637,7 +689,7 @@ function App() {
             with quality ingredients and lots of love.
           </p>
 
-          <a href="#contact">
+          <a href="/about">
             Know More
             <ArrowRight size={17} />
           </a>
@@ -663,7 +715,15 @@ function App() {
 
         <div className="footer-links">
 
+          <a href="/about">About Us</a>
+
+          <a href="/menu">Our Menu</a>
+
+          <a href="/contact">Contact Us</a>
+
           <a href="/my-orders">My Orders</a>
+
+          <a href="/track-order">Track Order</a>
 
           <a href="/admin">Admin Login</a>
 
@@ -676,7 +736,6 @@ function App() {
       </footer>
 
     </div>
-
   );
 }
 
